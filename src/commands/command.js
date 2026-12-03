@@ -1,133 +1,182 @@
-const { SlashCommandBuilder } = require('discord.js');
+const {
+    SlashCommandBuilder,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
+    ComponentType,
+    MessageFlags,
+} = require('discord.js');
 
-function addCommand(commandName,content) {
+function addCommand(commandName, content) {
     var db = require("../run.js").db;
-    
-    return new Promise(async function(resolve, reject){
+
+    return new Promise(function (resolve, reject) {
         try {
-            await db.query(`INSERT INTO commands VALUES ('${commandName}','${content}');`, (err, result) => {
-                  if (err) {
+            db.query('INSERT INTO commands VALUES ($1, $2);', [commandName, content], (err, result) => {
+                if (err) {
                     console.log(err);
-                    resolve({content: `**${commandName}** may already exist. Please use a different name!`});
-                  } else {
-                    resolve({content: `**${commandName}** has been successfully created!`});
-                  }
+                    resolve({ content: `**${commandName}** may already exist. Please use a different name!` });
+                } else {
+                    resolve({ content: `**${commandName}** has been successfully created!` });
                 }
-              );
+            });
         } catch (error) {
-            reject(error)
+            reject(error);
         }
     });
 }
 
-function renameCommand(oldCommand,newCommand) {
+function renameCommand(oldCommand, newCommand) {
     var db = require("../run.js").db;
-    
-    return new Promise(async function(resolve, reject){
+
+    return new Promise(function (resolve, reject) {
         try {
-            await db.query(`UPDATE commands SET command_name = '${newCommand}' WHERE command_name = '${oldCommand}';`, (err, result) => {
-                  if (err) {
+            db.query('UPDATE commands SET command_name = $1 WHERE command_name = $2;', [newCommand, oldCommand], (err, result) => {
+                if (err) {
                     console.log(err);
-                    resolve({content: `**${newCommand}** may already exist. Please rename differently!`});
-                  } else if (result.rowCount < 1) {
-                    resolve({content: `You are trying to rename **${oldCommand}**, which does not exist.`});
-                  } else {
-                    resolve({content: `${oldCommand} has been successfully renamed to **${newCommand}**!`});
-                  }
+                    resolve({ content: `**${newCommand}** may already exist. Please rename differently!` });
+                } else if (result.rowCount < 1) {
+                    resolve({ content: `You are trying to rename **${oldCommand}**, which does not exist.` });
+                } else {
+                    resolve({ content: `${oldCommand} has been successfully renamed to **${newCommand}**!` });
                 }
-              );
+            });
         } catch (error) {
-            reject(error)
+            reject(error);
         }
     });
 }
 
-function editCommand(commandName,newContent) {
+function editCommand(commandName, newContent) {
     var db = require("../run.js").db;
-    
-    return new Promise(async function(resolve, reject){
+
+    return new Promise(function (resolve, reject) {
         try {
-            await db.query(`UPDATE commands SET value = '${newContent}' WHERE command_name = '${commandName}';`, (err, result) => {
-                  if (err) {
+            db.query('UPDATE commands SET value = $1 WHERE command_name = $2;', [newContent, commandName], (err, result) => {
+                if (err) {
                     console.log(err);
-                    resolve({content: `An error occurred while updating the command.`});
-                  } else if (result.rowCount < 1) {
-                    resolve({content: `You are trying to update **${commandName}**, which does not exist.`});
-                  } else {
-                    resolve({content: `The content of ${commandName} has been successfully modified.`});
-                  }
+                    resolve({ content: `An error occurred while updating the command.` });
+                } else if (result.rowCount < 1) {
+                    resolve({ content: `You are trying to update **${commandName}**, which does not exist.` });
+                } else {
+                    resolve({ content: `The content of ${commandName} has been successfully modified.` });
                 }
-              );
+            });
         } catch (error) {
-            reject(error)
+            reject(error);
         }
     });
 }
 
-function findCustomCommands(search){
+function findCustomCommands(search) {
     var db = require("../run.js").db;
     let choices = [];
-    
-    return new Promise(async function(resolve, reject){
-        try {
-            await db.query(`SELECT * FROM commands WHERE command_name LIKE '%${search}%' LIMIT 25;`, (err, result) => {
-                  if (err) {
-                    console.log(err);
-                    reject(err);
-                  }
 
-                  for (let row of result.rows) {
+    return new Promise(function (resolve, reject) {
+        try {
+            db.query('SELECT * FROM commands WHERE command_name LIKE $1 LIMIT 25;', [`%${search}%`], (err, result) => {
+                if (err) {
+                    console.log(err);
+                    return reject(err);
+                }
+
+                for (let row of result.rows) {
                     var commandName = row.command_name;
-                    if (row.command_name.startsWith("!")){
+                    if (row.command_name.startsWith("!")) {
                         commandName = row.command_name.substring(1);
                     }
                     choices.push(commandName);
-                  }
-                  resolve(choices);
                 }
-              );
+                resolve(choices);
+            });
         } catch (error) {
-            reject(error)
+            reject(error);
         }
     });
 }
 
 function getCustomCommand(command) {
     var db = require("../run.js").db;
-    
-    return new Promise(async function(resolve, reject){
-        try {
-            await db.query(`SELECT * FROM commands WHERE command_name = '${command}';`, (err, result) => {
-                  if (err) {
-                    console.log(err);
-                    reject(err);
-                  }
 
-                  for (let row of result.rows) {
-                    var value = row.value;
-                  }
-                  if (value === undefined) {
-                    resolve({content: `**${command}** command does not exist!`});
-                  } else {
-                    resolve(value);
-                  }
+    return new Promise(function (resolve, reject) {
+        try {
+            db.query('SELECT * FROM commands WHERE command_name = $1;', [command], (err, result) => {
+                if (err) {
+                    console.log(err);
+                    return reject(err);
                 }
-              );
+
+                for (let row of result.rows) {
+                    var value = row.value;
+                }
+                if (value === undefined) {
+                    resolve({ content: `**${command}** command does not exist!` });
+                } else {
+                    resolve(value);
+                }
+            });
         } catch (error) {
-            reject(error)
+            reject(error);
         }
     });
 }
 
 function isReservedCommand(commandName) {
     var isReserved = false;
-    if(commandName == "add" || commandName == "find" || commandName == "cl" || commandName == "edit" || commandName == "rename" || commandName == "bday" || commandName == "fgo-show" || commandName == "fgo-edit" || commandName == "help"){
+    if (commandName == "add" || commandName == "find" || commandName == "cl" || commandName == "edit" || commandName == "rename" || commandName == "preview" || commandName == "bday" || commandName == "fgo-show" || commandName == "fgo-edit" || commandName == "help") {
         isReserved = true;
     } else if (commandName.includes("padoru")) {
         isReserved = true;
     }
 
-    return isReserved
+    return isReserved;
+}
+
+// Shows the command only to the user, with Send / Cancel buttons.
+async function previewCommand(interaction) {
+    const commandName = interaction.options.getString('search');
+    const result = await getCustomCommand(commandName);
+
+    // getCustomCommand returns an object when the command doesn't exist
+    if (typeof result !== 'string') {
+        return interaction.reply({ ...result, flags: MessageFlags.Ephemeral });
+    }
+
+    const buttons = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId('preview_send')
+            .setLabel('Send')
+            .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+            .setCustomId('preview_cancel')
+            .setLabel('Cancel')
+            .setStyle(ButtonStyle.Secondary),
+    );
+
+    const response = await interaction.reply({
+        content: result,
+        components: [buttons],
+        flags: MessageFlags.Ephemeral,
+    });
+
+    try {
+        const click = await response.awaitMessageComponent({
+            componentType: ComponentType.Button,
+            filter: (i) => i.user.id === interaction.user.id,
+            time: 60_000, // 1 minute to decide
+        });
+
+        if (click.customId === 'preview_send') {
+            await click.update({ content: `Sent **${commandName}** to the chat.`, components: [] });
+            // followUp without the ephemeral flag is visible to everyone
+            await interaction.followUp({ content: result });
+        } else {
+            await click.update({ content: 'Preview cancelled.', components: [] });
+        }
+    } catch (error) {
+        // No click within the time limit
+        await interaction.editReply({ content: 'Preview expired.', components: [] });
+    }
 }
 
 module.exports = {
@@ -142,6 +191,17 @@ module.exports = {
                     option
                         .setName('search')
                         .setDescription('Search to find a custom command you want to use')
+                        .setRequired(true)
+                        .setAutocomplete(true))
+        )
+        .addSubcommand((subcommand) =>
+            subcommand
+                .setName('preview')
+                .setDescription('Preview a custom command privately before sending it')
+                .addStringOption((option) =>
+                    option
+                        .setName('search')
+                        .setDescription('Search to find a custom command you want to preview')
                         .setRequired(true)
                         .setAutocomplete(true))
         )
@@ -202,15 +262,21 @@ module.exports = {
                         .setName('file')
                         .setDescription('The image or file you want to give the custom command'))
         ),
-    async autocomplete(interaction){
+    async autocomplete(interaction) {
         const focusedValue = interaction.options.getFocused();
         const choices = await findCustomCommands(focusedValue);
         await interaction.respond(
-			choices.map(choice => ({ name: choice, value: choice })),
-		);
+            choices.map(choice => ({ name: choice, value: choice })),
+        );
     },
     async execute(interaction) {
         const subCmd = interaction.options.getSubcommand();
+
+        // preview handles its own replies (ephemeral + buttons)
+        if (subCmd === 'preview') {
+            return previewCommand(interaction);
+        }
+
         if (subCmd === 'use') {
             const commandName = interaction.options.getString('search');
             var reply = await getCustomCommand(commandName);
@@ -219,11 +285,11 @@ module.exports = {
             if (!isReservedCommand(commandName)) {
                 const textContent = interaction.options.getString('text');
                 const fileContent = interaction.options.getAttachment('file');
-    
+
                 if (fileContent !== null) {
-                    var reply = await addCommand(commandName,fileContent.attachment);
+                    var reply = await addCommand(commandName, fileContent.attachment);
                 } else if (textContent !== null) {
-                    var reply = await addCommand(commandName,textContent);
+                    var reply = await addCommand(commandName, textContent);
                 } else {
                     var reply = "Please input text or upload a file to assign to the new command.";
                 }
@@ -238,7 +304,7 @@ module.exports = {
             const oldCmd = interaction.options.getString('old');
             const newCmd = interaction.options.getString('new');
             if (!isReservedCommand(newCmd)) {
-                var reply = await renameCommand(oldCmd,newCmd);
+                var reply = await renameCommand(oldCmd, newCmd);
             } else {
                 if (newCmd.includes("padoru")) {
                     var reply = "I will not tolerate such a command, Praetor! <:neroDisgust:781128108891832342>";
@@ -246,7 +312,6 @@ module.exports = {
                     var reply = "This command name is reserved. Please choose a different name.";
                 }
             }
-            
         } else if (subCmd === 'edit') {
             const commandName = interaction.options.getString('command');
             const textContent = interaction.options.getString('text');
@@ -257,9 +322,9 @@ module.exports = {
             } else if (textContent !== null) {
                 var newContent = textContent;
             }
-            var reply = await editCommand(commandName,newContent);
+            var reply = await editCommand(commandName, newContent);
         }
 
         await interaction.reply(reply);
-	},
+    },
 }
