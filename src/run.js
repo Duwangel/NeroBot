@@ -1,6 +1,6 @@
 'use strict';
 
-require("dotenv").config({path:__dirname+'/../process.env'});
+require("dotenv").config()
 const { Player } = require("discord-player")
 const { YouTubeExtractor } = require("@discord-player/extractor")
 
